@@ -90,14 +90,164 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0
       <span class="go">Open playground →</span>
     </a>
 
-    <a class="lab live" href="./xss/">
-      <span class="badge on">● LIVE</span>
+    <div class="lab soon">
+      <span class="badge off">SOON</span>
       <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></div>
       <h3>Cross-Site Scripting (XSS)</h3>
       <div class="ab">attacks the victim's browser</div>
       <p>Craft a malicious link, watch a victim click it, and see the injected script steal their session cookie and keystrokes — arriving live on the attacker's server.</p>
+      <span class="go">Coming soon</span>
+    </div>
+
+    <div class="lab soon">
+      <span class="badge off">SOON</span>
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+      <h3>Broken Access Control</h3>
+      <div class="ab">IDOR &amp; privilege escalation</div>
+      <p>Change <span class="mono" style="color:var(--code)">id=5</span> to <span class="mono" style="color:var(--code)">id=6</span> and read someone else's data. The flaw that tops the OWASP list.</p>
+      <span class="go">Coming soon</span>
+    </div>
+
+    <div class="lab soon">
+      <span class="badge off">SOON</span>
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <h3>Authentication Flaws</h3>
+      <div class="ab">sessions, tokens &amp; brute force</div>
+      <p>See how weak login systems leak, how sessions get hijacked, and why hashing and rate limits matter.</p>
+      <span class="go">Coming soon</span>
+    </div>
+
+  </div>
+</div></main>
+
+<style>
+.why{padding:46px 0}
+.whybox{background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:clamp(24px,4vw,40px);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:26px}
+.whybox .col h4{font-size:16px;font-weight:800;margin:0 0 6px;display:flex;align-items:center;gap:9px}
+.whybox .col h4::before{content:'';width:10px;height:10px;border-radius:3px;background:var(--accent)}
+.whybox .col p{color:var(--muted);font-size:14.5px;margin:0;line-height:1.55}
+</style>
+<section class="why"><div class="wrap">
+  <div class="whybox">
+    <div class="col"><h4>See the invisible</h4><p>Other labs show you the result. These show you the mechanism — the query, the request, the data turning into code.</p></div>
+    <div class="col"><h4>Why before how</h4><p>Every attack starts with a plain-language reason it exists, with real analogies, before any payload.</p></div>
+    <div class="col"><h4>Step 0, not step 10</h4><p>Understand it here, then go practise on PortSwigger, TryHackMe and Hack The Box with real confidence.</p></div>
+  </div>
+</div></section>
+
+<style>
+footer{border-top:1px solid var(--line);padding:30px 0 50px;text-align:center}
+footer .brand{margin-bottom:12px}
+footer p{color:var(--muted);font-size:13.5px;margin:0}
+footer a.src{color:var(--accent);text-decoration:none}
+</style>
+<footer><div class="wrap">
+  <a class="brand" href="https://github.com/hack-with-smanr" target="_blank" rel="noopener" style="justify-content:center"><svg height="22" viewBox="0 52 320 104" aria-hidden="true"><g fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><rect x="26" y="66" width="122" height="78" rx="12" fill="var(--panel)"></rect><rect x="172" y="66" width="122" height="78" rx="12" fill="var(--panel)"></rect><path d="M148 92 C154 84 166 84 172 92 M26 86 H6 M294 86 H314"></path></g><text x="87" y="121" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="44" font-weight="800" letter-spacing="-3" fill="var(--accent)">&gt;_</text><rect class="blk" x="222" y="86" width="20" height="40" fill="var(--accent)"></rect></svg>hack-with-<b style="color:var(--accent)">smanr</b></a>
+  <p>Free &amp; open source · <a class="src" href="https://github.com/hack-with-smanr" target="_blank" rel="noopener">source on GitHub</a></p>
+  <p style="margin-top:8px">For learning only. Practise only on systems you own or are explicitly authorised to test.</p>
+</div></footer>
+
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hack-with-smanr · Hacking Playgrounds</title>
+<meta name="claude:search" content="The home page for hack-with-smanr, a set of free interactive hacking playgrounds for beginners. It lists playable labs like SQL Injection and Cross-Site Scripting that run in the browser, plus upcoming labs. Dark navy and teal hacker theme with a terminal-glasses logo.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%20-48%20320%20320'%3E%3Crect%20x='0'%20y='-48'%20width='320'%20height='320'%20rx='60'%20fill='%230B1220'/%3E%3Cg%20fill='none'%20stroke='%232DD4BF'%20stroke-width='18'%20stroke-linecap='round'%3E%3Crect%20x='26'%20y='66'%20width='122'%20height='78'%20rx='12'/%3E%3Crect%20x='172'%20y='66'%20width='122'%20height='78'%20rx='12'/%3E%3Cpath%20d='M148%2092%20C154%2084%20166%2084%20172%2092'/%3E%3C/g%3E%3Crect%20x='222'%20y='86'%20width='20'%20height='40'%20fill='%232DD4BF'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* platform home · dark navy ground, teal accent, terminal glasses logo */
+:root{color-scheme:dark;
+--bg:#0b1220;--panel:#111b2e;--line:#1c2b42;--ink:#e8eef5;--muted:#9fb0c3;
+--accent:#2dd4bf;--accent-soft:rgba(45,212,191,.1);--code:#ff6b6b;--soon:#5b6b7f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 'Inter',system-ui,sans-serif;overflow-x:clip;
+background-image:radial-gradient(1200px 600px at 80% -5%,rgba(45,212,191,.12),transparent 60%),linear-gradient(rgba(45,212,191,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(45,212,191,.045) 1px,transparent 1px);
+background-size:100% 100%,46px 46px,46px 46px}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(5vw,18px)}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@keyframes blk{50%{opacity:0}}.blk{animation:blk 1s steps(1) infinite}
+</style>
+</head>
+<body>
+
+<style>
+nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0;flex-wrap:wrap;gap:12px}
+.brand{display:inline-flex;align-items:center;gap:11px;font:800 17px 'JetBrains Mono',monospace;text-decoration:none;color:var(--ink)}
+.brand b{color:var(--accent)}
+.nav-gh{font:600 14px 'Inter',sans-serif;color:var(--muted);text-decoration:none;border:1.5px solid var(--line);border-radius:99px;padding:9px 16px;min-height:40px;display:inline-flex;align-items:center;gap:8px}
+.nav-gh:hover{border-color:var(--accent);color:var(--ink)}
+</style>
+<div class="wrap"><nav>
+  <a class="brand" href="./"><svg height="26" viewBox="0 52 320 104" aria-hidden="true"><g fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><rect x="26" y="66" width="122" height="78" rx="12" fill="var(--panel)"></rect><rect x="172" y="66" width="122" height="78" rx="12" fill="var(--panel)"></rect><path d="M148 92 C154 84 166 84 172 92 M26 86 H6 M294 86 H314"></path></g><text x="87" y="121" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="44" font-weight="800" letter-spacing="-3" fill="var(--accent)">&gt;_</text><rect class="blk" x="222" y="86" width="20" height="40" fill="var(--accent)"></rect></svg>hack-with-<b>smanr</b></a>
+  <a class="nav-gh" href="https://github.com/hack-with-smanr" target="_blank" rel="noopener">GitHub ↗</a>
+</nav></div>
+
+<style>
+.hero{padding:40px 0 20px}
+.kick{color:var(--accent);font:700 14px 'JetBrains Mono',monospace;letter-spacing:1px}
+.hero h1{font-size:clamp(36px,6.4vw,64px);font-weight:800;letter-spacing:-2px;line-height:1.04;margin:16px 0 0;text-wrap:balance;max-width:16ch}
+.hero h1 .a{color:var(--accent)}
+.hero p{color:var(--muted);font-size:clamp(17px,2.4vw,20px);max-width:60ch;margin:20px 0 0}
+.hero .tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.hero .tags span{font:600 13px 'Inter',sans-serif;color:var(--muted);border:1.5px solid var(--line);background:var(--panel);border-radius:99px;padding:7px 14px}
+.hero .tags span b{color:var(--accent);font-weight:700}
+</style>
+<header class="hero"><div class="wrap">
+  <div class="kick mono">$ ./learn --free --in-browser</div>
+  <h1>Understand hacking by <span class="a">breaking things.</span></h1>
+  <p>Free, interactive hacking playgrounds for complete beginners. Watch each attack happen live in your browser — then see exactly how developers stop it. No signup, no setup, nothing to install.</p>
+  <div class="tags"><span><b>✓</b> Runs in your browser</span><span><b>✓</b> Safe &amp; sandboxed</span><span><b>✓</b> Open source</span><span><b>✓</b> Why before how</span></div>
+</div></header>
+
+<style>
+.labs{padding:40px 0 20px}
+.labs h2{font-size:22px;font-weight:800;letter-spacing:-.5px;margin:0 0 4px}
+.labs .sub{color:var(--muted);font-size:15px;margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.lab{display:flex;flex-direction:column;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:24px;text-decoration:none;color:var(--ink);transition:border-color .15s,transform .15s}
+.lab.live:hover{border-color:var(--accent);transform:translateY(-3px)}
+.lab .ic{width:52px;height:52px;border-radius:13px;background:var(--accent-soft);display:grid;place-items:center;margin-bottom:16px}
+.lab .ic svg{width:28px;height:28px;color:var(--accent)}
+.lab .badge{align-self:flex-start;font:700 11px 'JetBrains Mono',monospace;letter-spacing:.5px;padding:4px 10px;border-radius:99px;margin-bottom:14px}
+.lab .badge.on{background:var(--accent-soft);color:var(--accent)}
+.lab .badge.off{background:rgba(91,107,127,.15);color:var(--soon)}
+.lab h3{font-size:20px;font-weight:800;letter-spacing:-.5px;margin:0}
+.lab .ab{font:600 13px 'JetBrains Mono',monospace;color:var(--muted);margin:3px 0 10px}
+.lab p{color:var(--muted);font-size:14.5px;line-height:1.55;margin:0;flex:1}
+.lab .go{margin-top:16px;font:700 14px 'Inter',sans-serif;color:var(--accent);display:inline-flex;align-items:center;gap:6px}
+.lab.soon{opacity:.72}.lab.soon .go{color:var(--soon)}
+.lab.soon .ic{background:rgba(91,107,127,.12)}.lab.soon .ic svg{color:var(--soon)}
+</style>
+<main class="labs"><div class="wrap">
+  <h2>The playgrounds</h2>
+  <p class="sub">Each playground takes 5–10 minutes. Start anywhere, but the order below builds up nicely.</p>
+  <div class="grid">
+
+    <a class="lab live" href="./sql/">
+      <span class="badge on">● LIVE</span>
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg></div>
+      <h3>SQL Injection</h3>
+      <div class="ab">attacks the database</div>
+      <p>Type into a login form and watch the SQL query build live. See your input break out and turn from data into code — then log in as admin with no password.</p>
       <span class="go">Open playground →</span>
     </a>
+
+    <div class="lab soon">
+      <span class="badge off">SOON</span>
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></div>
+      <h3>Cross-Site Scripting (XSS)</h3>
+      <div class="ab">attacks the victim's browser</div>
+      <p>Craft a malicious link, watch a victim click it, and see the injected script steal their session cookie and keystrokes — arriving live on the attacker's server.</p>
+      <span class="go">Coming soon</span>
+    </div>
 
     <div class="lab soon">
       <span class="badge off">SOON</span>
