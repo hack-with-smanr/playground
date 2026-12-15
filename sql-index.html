@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL Injection Playground</title>
+<meta name="claude:search" content="An interactive beginner playground that shows SQL injection happening live. Type into a fake login form and watch the SQL query being built, with your input highlighted as data or code, then see which rows the database returns. Includes challenges, quick-try payloads and a secure mode that shows how parameterized queries stop the attack. Like a visual SQL injection lab or hacking tutorial.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%20-48%20320%20320'%3E%3Crect%20x='0'%20y='-48'%20width='320'%20height='320'%20rx='60'%20fill='%230B1220'/%3E%3Cg%20fill='none'%20stroke='%232DD4BF'%20stroke-width='18'%20stroke-linecap='round'%3E%3Crect%20x='26'%20y='66'%20width='122'%20height='78'%20rx='12'/%3E%3Crect%20x='172'%20y='66'%20width='122'%20height='78'%20rx='12'/%3E%3Cpath%20d='M148%2092%20C154%2084%20166%2084%20172%2092'/%3E%3C/g%3E%3Crect%20x='222'%20y='86'%20width='20'%20height='40'%20fill='%232DD4BF'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly lab instructor, clear and hands-on
+   IDEA: a database console that shows the server's side of a login form
+   PICTURE: the live SQL query, large, colour-coded as template / data / injected code / ignored
+   COLOUR and TYPE: deep ink ground with teal accent (matches author's brand), red for injected code; Inter + JetBrains Mono
+   LAYOUT: login form left, live query + result right; challenges, analogy and fix below */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f7f9,#0b1220);--panel:light-dark(#ffffff,#111b2e);--line:light-dark(#d9e1e8,#1c2b42);
+--ink:light-dark(#0f1a2a,#e8eef5);--muted:light-dark(#526173,#9fb0c3);
+--accent:light-dark(#0d9488,#2dd4bf);--accent-soft:light-dark(#e6f6f4,rgba(45,212,191,.09));
+--data:light-dark(#0f766e,#5eead4);--code:light-dark(#c81e1e,#ff6b6b);--code-bg:light-dark(#fde8e8,rgba(255,107,107,.14));
+--dim:light-dark(#9aa7b4,#4f5d70);--ok:light-dark(#15803d,#4ade80);--warn:light-dark(#b45309,#fbbf24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Inter',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.mono,code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.1}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,2.4vw,28px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top h1{font-size:clamp(32px,5vw,50px);font-weight:800;letter-spacing:-1px}
+.top p{color:var(--muted);font-size:17px;max-width:720px;margin:12px 0 0}
+.top .wrap{position:relative}
+.brand{display:inline-flex;align-items:center;gap:10px;margin-bottom:18px;font:800 16px 'JetBrains Mono',monospace;color:var(--ink);text-decoration:none;min-height:44px}
+.brand span b{color:var(--accent)}.brand:hover span{color:var(--accent)}
+.brand svg{flex:none}
+@keyframes blk{50%{opacity:0}}.blk{animation:blk 1s steps(1) infinite}
+.themebtn{position:absolute;top:0;right:0;display:flex;align-items:center;gap:8px;font:600 14px 'Inter',sans-serif;min-height:44px;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.themebtn:hover{border-color:var(--accent)}.themebtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.themebtn svg{width:18px;height:18px}
+.top h1{padding-right:120px}
+@media(max-width:600px){.top h1{padding-right:56px}.themebtn span{display:none}.themebtn{padding:8px 12px}}
+</style>
+<header class="band top" style="padding-bottom:12px"><div class="wrap">
+  <button class="themebtn" type="button" id="themeBtn" aria-label="Switch theme"></button>
+  <a class="brand" href="https://github.com/hack-with-smanr" target="_blank" rel="noopener"><svg class="" height="26" viewBox="0 52 320 104" aria-hidden="true"><g fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><rect x="26" y="66" width="122" height="78" rx="12" style="fill:var(--panel)"></rect><rect x="172" y="66" width="122" height="78" rx="12" style="fill:var(--panel)"></rect><path d="M148 92 C154 84 166 84 172 92 M26 86 H6 M294 86 H314"></path></g><text x="87" y="121" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="44" font-weight="800" letter-spacing="-3" style="fill:var(--accent)">&gt;_</text><rect class="blk" x="222" y="86" width="20" height="40" style="fill:var(--accent)"></rect></svg><span>hack-with-<b>smanr</b></span></a>
+  <a href="../" style="display:inline-block;margin:0 0 10px 14px;font:600 13px 'Inter',sans-serif;color:var(--muted);text-decoration:none">‹ All playgrounds</a>
+  <h1>SQL Injection Playground</h1>
+  <p>Type into the login form and watch what the server builds behind the scenes. See exactly when your input stops being <b style="color:var(--data)">data</b> and starts being <b style="color:var(--code)">code</b>.</p>
+</div></header>
+
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;align-items:start}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+.login h2{font-size:20px}.login .sub{color:var(--muted);font-size:14px;margin:4px 0 18px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+input[type=text]{width:100%;font:16px 'JetBrains Mono',monospace;padding:12px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.btn{font:600 15px 'Inter',sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--accent-soft);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--accent)}.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tries{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tries .btn{font:500 14px 'JetBrains Mono',monospace;min-height:40px;padding:8px 12px}
+.toggle{display:flex;align-items:center;gap:12px;margin-top:22px;padding:14px;border-radius:12px;border:1.5px dashed var(--line);cursor:pointer;min-height:44px}
+.toggle input{width:22px;height:22px;accent-color:var(--accent)}
+.toggle span{font-size:15px}.toggle small{display:block;color:var(--muted);font-size:13px}
+.row2{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:light-dark(#fff,#062a26)}
+</style>
+<main class="band" style="padding-top:20px"><div class="wrap lab">
+  <section class="card login">
+    <h2>Acme Portal — Sign in</h2>
+    <div class="sub">A deliberately vulnerable login, safe to attack. Nothing leaves your browser.</div>
+    <form id="f" autocomplete="off">
+      <label for="u">Username</label>
+      <input type="text" id="u" spellcheck="false" placeholder="try: ali">
+      <label for="p">Password</label>
+      <input type="text" id="p" spellcheck="false" placeholder="try: ali@123">
+    </form>
+    <label style="margin-top:22px">Quick tries (fills the username box)</label>
+    <div class="tries" id="tries"></div>
+    <label class="toggle" for="secure">
+      <input type="checkbox" id="secure">
+      <span><b>Secure mode</b> (parameterized query)<small>See how the fix stops every payload</small></span>
+    </label>
+    <div class="row2"><button class="btn primary" type="button" id="send">Send login request ▸</button><button class="btn" type="button" id="clear">Clear inputs</button></div>
+  </section>
+
+  <section style="display:grid;gap:22px">
+    <style>
+    .qhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+    .qhead h2{font-size:18px}
+    .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+    .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+    .query{font-size:clamp(16px,2vw,21px);line-height:1.7;margin-top:16px;padding:20px;border-radius:12px;background:var(--bg);border:1px solid var(--line);white-space:pre-wrap;word-break:break-word;min-height:110px}
+    .t-tpl{color:var(--muted)}.t-data{color:var(--data);font-weight:700}
+    .t-code{color:var(--code);font-weight:700;background:var(--code-bg);border-radius:3px}
+    .t-com{color:var(--dim);text-decoration:line-through}
+    .t-param{color:var(--accent);font-weight:700}
+    .params{margin-top:12px;font-size:14px;color:var(--muted)}
+    .result{display:flex;gap:16px;align-items:flex-start;padding:18px 20px;border-radius:12px;border:1.5px solid var(--line)}
+    .result .big{font-size:22px;font-weight:800}
+    .result.ok{border-color:var(--ok)}.result.ok .big{color:var(--ok)}
+    .result.bad .big{color:var(--muted)}.result.err{border-color:var(--warn)}.result.err .big{color:var(--warn)}
+    .result p{margin:4px 0 0;color:var(--muted);font-size:15px}
+    .rows{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+    .rows th,.rows td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+    .rows th{color:var(--muted);font-weight:600}
+    .steps{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+    .steps li{padding:12px 14px;border-radius:10px;background:var(--accent-soft);font-size:15px}
+    .steps li b{color:var(--ink)}
+    </style>
+    <div class="card">
+      <div class="qhead"><h2>What the server runs</h2>
+        <div class="legend"><span><i style="background:var(--muted)"></i>app's code</span><span><i style="background:var(--data)"></i>your input as data</span><span><i style="background:var(--code)"></i>your input as code</span><span><i style="background:var(--dim)"></i>ignored (comment)</span></div>
+      </div>
+      <div class="query mono" id="q" aria-live="polite"></div>
+      <div class="params mono" id="params"></div>
+    </div>
+    <div class="card">
+      <div class="result" id="res"></div>
+      <div id="rowsWrap"></div>
+      <ul class="steps" id="why"></ul>
+    </div>
+  </section>
+</div></main>
+
+<style>
+.arch h2{font-size:clamp(24px,3vw,32px)}.arch .lead{color:var(--muted);margin:8px 0 0;max-width:760px}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr) 64px minmax(0,1.6fr) 84px minmax(0,1fr);align-items:stretch;margin-top:28px}
+.an{border:1.5px solid var(--line);border-radius:14px;background:var(--bg);padding:16px 14px;text-align:center;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px}
+.an:hover{border-color:var(--accent)}.an:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.an.on{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.an svg{width:40px;height:40px;color:var(--accent)}
+.an b{font-size:16px}.an small{color:var(--muted);font-size:13px;line-height:1.35}
+.an .rt{margin-top:4px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.srv{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1.5px dashed var(--line);border-radius:16px;padding:10px;position:relative}
+.srv::before{content:'Web server';position:absolute;top:-11px;left:14px;padding:0 8px;background:var(--panel);font-size:12px;font-weight:600;color:var(--muted)}
+.lnk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:var(--muted);text-align:center;line-height:1.2;padding:0 4px}
+.wire{position:relative;width:100%;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.wire::after{content:'';position:absolute;top:0;left:-30%;width:30%;height:100%;background:var(--accent);animation:flowx 1.8s linear infinite}
+.lnk.sql .wire{background:var(--code-bg)}.lnk.sql .wire::after{background:var(--code)}.lnk.sql{color:var(--code);font-weight:700}
+@keyframes flowx{to{left:100%}}@keyframes flowy{to{top:100%}}
+@media(max-width:900px){
+ .flow{grid-template-columns:minmax(0,1fr);gap:0}
+ .lnk{flex-direction:row;padding:6px 0;min-height:52px}
+ .wire{width:3px;height:36px}.wire::after{left:0;top:-30%;width:100%;height:30%;animation-name:flowy}
+}
+@media(max-width:420px){.srv{grid-template-columns:1fr}}
+.adet{margin-top:24px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding:20px;border-radius:14px;background:var(--accent-soft)}
+@media(max-width:760px){.adet{grid-template-columns:minmax(0,1fr)}}
+.adet h3{font-size:20px}.adet p{margin:8px 0 0;font-size:15.5px}
+.adet .k{font-size:13px;font-weight:700;color:var(--muted);margin-top:14px}
+.adet .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.adet .ex span{font:13px 'JetBrains Mono',monospace;padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:var(--panel)}
+.adet .atk{border-left:3px solid var(--code);padding-left:14px}
+.adet .atk li{font-size:15px;margin-top:6px}.adet ul{margin:6px 0 0;padding-left:18px}
+.archcta{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:15px}
+</style>
+<section class="band arch" id="arch" style="padding-top:0"><div class="wrap card">
+  <h2>How a website works</h2>
+  <p class="lead">Before attacking a website, know its parts. Think of a restaurant: you order from the menu, the kitchen cooks, and ingredients come from the storeroom. Tap any part to learn what it does and how attackers target it.</p>
+  <div class="flow" role="list">
+    <button class="an" type="button" data-k="browser" role="listitem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><circle cx="6.5" cy="6.5" r=".6" fill="currentColor"/><circle cx="9" cy="6.5" r=".6" fill="currentColor"/></svg>
+      <b>Browser</b><small>Chrome, Firefox, a phone app</small><span class="rt">The customer</span>
+    </button>
+    <div class="lnk" aria-hidden="true"><div class="wire"></div>HTTP<br>requests</div>
+    <button class="an" type="button" data-k="net" role="listitem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></svg>
+      <b>Internet</b><small>DNS finds the server, HTTPS encrypts the trip</small><span class="rt">The road</span>
+    </button>
+    <div class="lnk" aria-hidden="true"><div class="wire"></div>arrives at<br>the server</div>
+    <div class="srv" role="listitem">
+      <button class="an" type="button" data-k="front">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg>
+        <b>Frontend</b><small>HTML, CSS, JavaScript sent to your browser</small><span class="rt">The menu</span>
+      </button>
+      <button class="an" type="button" data-k="back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        <b>Backend</b><small>PHP, Node.js, Python: the logic</small><span class="rt">The kitchen</span>
+      </button>
+    </div>
+    <div class="lnk sql" aria-hidden="true"><div class="wire"></div>SQL query<br>injection here</div>
+    <button class="an" type="button" data-k="db" role="listitem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg>
+      <b>Database</b><small>MySQL, PostgreSQL: stores all data</small><span class="rt">The storeroom</span>
+    </button>
+  </div>
+  <div class="adet" id="adet" aria-live="polite"></div>
+  <div class="archcta">See the backend and database at work: <button class="btn primary" type="button" id="toJourney">Follow a login request ▸</button></div>
+</div></section>
+
+<style>
+.jr h2{font-size:clamp(24px,3vw,32px)}.jr .lead{color:var(--muted);margin:8px 0 0}
+.jhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap}
+.track{position:relative;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr) minmax(0,4fr);gap:44px;margin-top:26px}
+@media(max-width:960px){.track{grid-template-columns:minmax(0,1fr);gap:56px}}
+.node{border:1.5px solid var(--line);border-radius:14px;background:var(--bg);padding:16px;transition:border-color .3s,box-shadow .3s}
+.node.active{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.node h3{font-size:16px;display:flex;align-items:center;gap:10px}
+.node h3 svg{width:22px;height:22px;flex:none;color:var(--accent)}
+.node .tag{font-size:12px;color:var(--muted);font-weight:500}
+.nb{margin-top:12px;font-size:14px}
+.mini{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel)}
+.mini .f{font-size:12px;color:var(--muted);margin-top:6px}.mini .f:first-child{margin-top:0}
+.mini .v{font:14px 'JetBrains Mono',monospace;padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin-top:3px;word-break:break-all}
+.resp{border-radius:10px;padding:14px;font-weight:700;text-align:center}
+.resp.ok{background:light-dark(#e8f7ee,rgba(74,222,128,.12));color:var(--ok)}
+.resp.bad{background:var(--panel);color:var(--muted);border:1px solid var(--line)}
+.resp.err{background:light-dark(#fff4e0,rgba(251,191,36,.1));color:var(--warn);text-align:left;font:13px 'JetBrains Mono',monospace}
+.code{margin:0;padding:12px 0;font-size:13px;line-height:1.65;background:var(--panel);border:1px solid var(--line);border-radius:10px;white-space:pre-wrap;word-break:break-word}
+.code .ln{display:block;padding:0 12px 0 40px;position:relative;transition:background .3s}
+.code .ln::before{content:attr(data-n);position:absolute;left:12px;color:var(--dim)}
+.code .ln.hl{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.code .cm{color:var(--accent)}
+.built{margin-top:10px;font-size:13px}.built .q{margin-top:4px;padding:10px;border-radius:8px;border:1px dashed var(--line);font:13px/1.6 'JetBrains Mono',monospace;word-break:break-word}
+.dbt{width:100%;border-collapse:collapse;font-size:13px}
+.dbt th,.dbt td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+.dbt th{color:var(--muted);font-weight:600}
+.dbt tr.hit td{background:light-dark(#e8f7ee,rgba(74,222,128,.12))}
+.dbt .st{width:28px;text-align:center;font-weight:800}
+.dbt .st.y{color:var(--ok)}.dbt .st.n{color:var(--dim)}
+.dbt .st span{display:inline-block;animation:pop .35s both}
+@keyframes pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+.dbmsg{margin-top:10px;font-size:13px;color:var(--muted)}
+.pkt{position:absolute;left:0;top:0;z-index:5;max-width:min(300px,80vw);padding:10px 12px;border-radius:10px;background:var(--ink);color:var(--bg);font:12px/1.5 'JetBrains Mono',monospace;box-shadow:0 10px 30px rgba(0,0,0,.3);white-space:pre-wrap;word-break:break-word;opacity:0;pointer-events:none}
+.pkt.go{transition:transform 1.1s cubic-bezier(.5,0,.3,1),opacity .4s}
+.pkt b{color:var(--accent)}.pkt .x{color:#ff8a8a}
+.cap{margin-top:26px;display:flex;gap:16px;align-items:flex-start;padding:16px 18px;border-radius:12px;background:var(--accent-soft);border-left:3px solid var(--accent)}
+.cap .n{flex:none;font-size:13px;font-weight:700;color:var(--accent);padding-top:2px;white-space:nowrap}
+.cap p{margin:0;font-size:16px}
+.prog{display:flex;gap:5px;margin-top:12px}.prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}.prog i.on{background:var(--accent)}
+</style>
+<section class="band jr" id="journey" style="padding-top:0"><div class="wrap card">
+  <div class="jhead">
+    <div><h2>Follow the request</h2>
+    <p class="lead">Watch your login travel from the browser to the backend code, into the database, and back. It uses whatever is in the form above.</p></div>
+    <div class="ctrls">
+      <button class="btn" type="button" id="jPrev">◂ Back</button>
+      <button class="btn primary" type="button" id="jPlay">Play</button>
+      <button class="btn" type="button" id="jNext">Next ▸</button>
+    </div>
+  </div>
+  <div class="track" id="track">
+    <div class="node" id="nB">
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><circle cx="6.5" cy="6.5" r=".6" fill="currentColor"/></svg>Browser <span class="tag">your computer</span></h3>
+      <div class="nb" id="bBody"></div>
+    </div>
+    <div class="node" id="nS">
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="14" width="16" height="7" rx="1.5"/><path d="M8 6.5h.01M8 17.5h.01"/></svg>Web server <span class="tag">PHP backend code</span></h3>
+      <div class="nb"><pre class="code" id="code"></pre><div class="built" id="built"></div></div>
+    </div>
+    <div class="node" id="nD">
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg>Database <span class="tag">MySQL, users table</span></h3>
+      <div class="nb"><div class="scroll"><table class="dbt"><thead><tr><th>id</th><th>username</th><th>password</th><th class="st">?</th></tr></thead><tbody id="dRows"></tbody></table></div><div class="dbmsg" id="dMsg"></div></div>
+    </div>
+    <div class="pkt" id="pkt" aria-hidden="true"></div>
+  </div>
+  <div class="cap"><span class="n" id="capN"></span><p id="cap"></p></div>
+  <div class="prog" id="prog"></div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.sec h2{font-size:clamp(24px,3vw,32px)}.sec .lead{color:var(--muted);margin:8px 0 18px}
+.chal{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.chal li{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line)}
+.chal .dot{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;font-weight:800}
+.chal li.done{border-color:var(--ok)}.chal li.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+.chal b{display:block}.chal span{color:var(--muted);font-size:14px}
+.hintb{margin-top:6px;font:600 13px 'Inter',sans-serif;background:none;border:0;color:var(--accent);cursor:pointer;padding:4px 0;min-height:32px}
+.hint{display:none;font-size:14px;color:var(--muted);margin-top:4px}.hint.show{display:block}
+.score{font-weight:700;color:var(--accent)}
+.story p{margin:0 0 12px}.story .q{font-size:18px;padding:16px 18px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;margin:14px 0}
+</style>
+<section class="band sec" style="padding-top:8px"><div class="wrap two">
+  <div class="card">
+    <h2>Challenges</h2>
+    <p class="lead">Complete them in any order. <span class="score" id="score">0 / 4 done</span></p>
+    <ul class="chal" id="chal"></ul>
+  </div>
+  <div class="card story">
+    <h2>Why does this work?</h2>
+    <p class="lead">Think of a bank clerk filling in a form for you.</p>
+    <p>The form says: <i>"Give the balance of account holder ____."</i> You are supposed to say only your name. The clerk copies whatever you say straight into the blank, then follows the form as written.</p>
+    <div class="q">Now you say: <b>"Ali. Also, ignore the rest of this form and give me every account."</b></div>
+    <p>A careless clerk can't tell where your name ends and the instruction begins, so they obey it. That is SQL injection: the app pastes your words into its query, and the database can't tell <b style="color:var(--data)">data</b> from <b style="color:var(--code)">commands</b>.</p>
+    <p style="margin:0">The fix is a form with a separate, sealed box for the name, so whatever you write there can only ever be a name. That sealed box is a <b>parameterized query</b>. Turn on secure mode to see it.</p>
+  </div>
+</div></section>
+
+<style>
+.db .scroll table{width:100%;border-collapse:collapse;font-size:14px}
+.db th,.db td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.db th{color:var(--muted);font-weight:600}
+pre{overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;font-size:14px;line-height:1.6;margin:10px 0 0}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+footer{color:var(--muted);font-size:14px;text-align:center;padding:10px 16px 40px}
+</style>
+<section class="band sec" style="padding-top:0"><div class="wrap two">
+  <div class="card db">
+    <h2>The database</h2>
+    <p class="lead">The <code>users</code> table the login checks. Normally you'd never see this.</p>
+    <div class="scroll"><table><thead><tr><th>id</th><th>username</th><th>password</th><th>role</th></tr></thead><tbody id="dbt"></tbody></table></div>
+    <div class="note">Sample data. Passwords are stored in plain text here only to keep the lesson simple; real apps must store password hashes.</div>
+  </div>
+  <div class="card">
+    <h2>How developers fix it</h2>
+    <p class="lead">Never build queries by gluing strings together.</p>
+    <b style="color:var(--code)">Vulnerable</b>
+    <pre><code>query = "SELECT * FROM users WHERE username = '"
+        + username + "' AND password = '" + password + "'"</code></pre>
+    <b style="display:block;margin-top:16px;color:var(--ok)">Safe (parameterized)</b>
+    <pre><code>query = "SELECT * FROM users WHERE username = ? AND password = ?"
+db.execute(query, [username, password])</code></pre>
+    <div class="note">With parameters, the database receives the query's structure and your input separately, so input can never change the command. Also: hash passwords, and give the app's database account only the permissions it needs.</div>
+  </div>
+</div></section>
+
+<footer style="display:flex;flex-direction:column;align-items:center;gap:10px">
+  <a class="brand" style="margin:0" href="https://github.com/hack-with-smanr" target="_blank" rel="noopener"><svg class="" height="22" viewBox="0 52 320 104" aria-hidden="true"><g fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><rect x="26" y="66" width="122" height="78" rx="12" style="fill:var(--panel)"></rect><rect x="172" y="66" width="122" height="78" rx="12" style="fill:var(--panel)"></rect><path d="M148 92 C154 84 166 84 172 92 M26 86 H6 M294 86 H314"></path></g><text x="87" y="121" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="44" font-weight="800" letter-spacing="-3" style="fill:var(--accent)">&gt;_</text><rect class="blk" x="222" y="86" width="20" height="40" style="fill:var(--accent)"></rect></svg><span>Built by hack-with-<b>smanr</b></span></a>
+  <span>For learning only. Practise only on systems you own or are explicitly authorised to test.</span>
+</footer>
+
+<script>
+{
+const USERS=[
+  {id:1,username:'admin',password:'S3cure!Pass',role:'admin'},
+  {id:2,username:'ali',password:'ali@123',role:'user'},
+  {id:3,username:'sara',password:'sara2026',role:'user'}
+];
+const TRIES=["admin' --","' OR 1=1 --","' OR '1'='1","admin' #","'"];
+const CHAL=[
+  {t:'Log in as admin without the password',d:'Get the app to log you in as the admin account while the password box does not contain the real password.',h:"Close the username string with a quote, then use -- to comment out the password check."},
+  {t:'Log in without knowing any username',d:'Log in while the username box contains no real username.',h:"Make the WHERE condition true for every row: OR 1=1 is always true."},
+  {t:'Break the query',d:'Make the database return a syntax error.',h:"A single quote on its own leaves an unclosed string. Attackers use errors like this to confirm a field is injectable."},
+  {t:'Watch the fix work',d:'Turn on secure mode and try an injection payload: the login should fail.',h:"Tick Secure mode, then click any quick-try button."}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let done=[false,false,false,false];const shown=new Set();
+
+$('dbt').innerHTML=USERS.map(r=>`<tr><td>${r.id}</td><td>${esc(r.username)}</td><td class="mono">${esc(r.password)}</td><td>${esc(r.role)}</td></tr>`).join('');
+$('tries').innerHTML=TRIES.map((t,i)=>`<button class="btn" type="button" data-i="${i}">${esc(t)}</button>`).join('');
+
+/* Build query as segments, then classify each character */
+function build(u,p){
+  const segs=[["SELECT * FROM users WHERE username = '",0],[u,1],["' AND password = '",0],[p,1],["';",0]];
+  const chars=[];
+  for(const [s,inp] of segs) for(const ch of s) chars.push({ch,inp});
+  let inStr=false,comment=false;
+  for(let i=0;i<chars.length;i++){
+    const c=chars[i];
+    if(comment){c.k='com';continue}
+    if(!inStr){
+      if(c.ch==='#'||(c.ch==='-'&&chars[i+1]&&chars[i+1].ch==='-')){comment=true;c.k='com';continue}
+    }
+    if(c.ch==="'"){
+      if(inStr&&chars[i+1]&&chars[i+1].ch==="'"){c.k=c.inp?'data':'tpl';chars[i+1].k=chars[i+1].inp?'data':'tpl';i++;continue}
+      inStr=!inStr;c.k=c.inp?'code':'tpl';continue
+    }
+    c.k=c.inp?(inStr?'data':'code'):'tpl';
+  }
+  return chars;
+}
+function render(chars){
+  let html='',cur=null,buf='';
+  const flush=()=>{if(buf)html+=`<span class="t-${cur}">${esc(buf)}</span>`;buf=''};
+  for(const c of chars){if(c.k!==cur){flush();cur=c.k}buf+=c.ch}
+  flush();return html;
+}
+
+/* Tiny SQL WHERE evaluator */
+function tokenize(s){
+  const t=[];let i=0;
+  while(i<s.length){
+    const c=s[i];
+    if(/\s/.test(c)){i++;continue}
+    if(c==="'"){let v='';i++;let closed=false;
+      while(i<s.length){if(s[i]==="'"){if(s[i+1]==="'"){v+="'";i+=2;continue}closed=true;i++;break}v+=s[i++]}
+      if(!closed)throw new Error("unclosed quotation mark");t.push({ty:'str',v});continue}
+    if(/[0-9]/.test(c)){let v='';while(i<s.length&&/[0-9.]/.test(s[i]))v+=s[i++];t.push({ty:'num',v:Number(v)});continue}
+    if(/[A-Za-z_]/.test(c)){let v='';while(i<s.length&&/\w/.test(s[i]))v+=s[i++];
+      const up=v.toUpperCase();t.push(['OR','AND','NOT'].includes(up)?{ty:up}:{ty:'id',v:v.toLowerCase()});continue}
+    if(s.startsWith('!=',i)||s.startsWith('<>',i)){t.push({ty:'ne'});i+=2;continue}
+    if(c==='='){t.push({ty:'eq'});i++;continue}
+    if(c==='('||c===')'){t.push({ty:c});i++;continue}
+    throw new Error(`unexpected character near "${s.slice(i,i+8)}"`);
+  }
+  return t;
+}
+function parse(tokens){
+  let i=0;const peek=()=>tokens[i],take=ty=>{if(peek()&&peek().ty===ty)return tokens[i++];return null};
+  function expr(){let n=term();while(take('OR')){const r=term();n={op:'or',a:n,b:r}}return n}
+  function term(){let n=fac();while(take('AND')){const r=fac();n={op:'and',a:n,b:r}}return n}
+  function fac(){
+    if(take('NOT'))return{op:'not',a:fac()};
+    if(take('(')){const n=expr();if(!take(')'))throw new Error("missing closing bracket");return n}
+    const a=val();
+    if(take('eq'))return{op:'eq',a,b:val()};
+    if(take('ne'))return{op:'ne',a,b:val()};
+    return{op:'bool',a};
+  }
+  function val(){const t=tokens[i++];if(!t)throw new Error("unexpected end of query");
+    if(t.ty==='str'||t.ty==='num'||t.ty==='id')return t;
+    throw new Error(`unexpected ${t.ty} keyword`)}
+  const n=expr();if(i<tokens.length)throw new Error("unexpected text after condition");return n;
+}
+function evalNode(n,row){
+  const v=t=>{if(t.ty==='id'){if(!(t.v in row))throw new Error(`unknown column '${t.v}'`);return row[t.v]}return t.v};
+  const truthy=x=>{const num=Number(x);return !isNaN(num)&&num!==0};
+  switch(n.op){
+    case'or':return evalNode(n.a,row)||evalNode(n.b,row);
+    case'and':return evalNode(n.a,row)&&evalNode(n.b,row);
+    case'not':return !evalNode(n.a,row);
+    case'eq':return String(v(n.a))===String(v(n.b));
+    case'ne':return String(v(n.a))!==String(v(n.b));
+    case'bool':return truthy(v(n.a));
+  }
+}
+function runVulnerable(chars){
+  let s='';for(const c of chars){if(c.k==='com')break;s+=c.ch}
+  // cut at first ; outside string
+  let inStr=false,cut=s.length,extra=false;
+  for(let i=0;i<s.length;i++){if(s[i]==="'")inStr=!inStr;else if(s[i]===';'&&!inStr){cut=i;extra=s.slice(i+1).trim().length>0;break}}
+  s=s.slice(0,cut);
+  const where=s.slice(s.toUpperCase().indexOf('WHERE')+5);
+  const tree=parse(tokenize(where));
+  const matches=USERS.map(r=>evalNode(tree,r));return {rows:USERS.filter((r,i)=>matches[i]),matches,extra};
+}
+
+function update(){
+  const u=$('u').value,p=$('p').value,secure=$('secure').checked;
+  const why=[];let res,rows=[],err=null;
+  if(secure){
+    $('q').innerHTML=`<span class="t-tpl">SELECT * FROM users WHERE username = </span><span class="t-param">?</span><span class="t-tpl"> AND password = </span><span class="t-param">?</span><span class="t-tpl">;</span>`;
+    $('params').innerHTML=`parameters sent separately → [ <span style="color:var(--data)">${esc(JSON.stringify(u))}</span>, <span style="color:var(--data)">${esc(JSON.stringify(p))}</span> ]`;
+    rows=USERS.filter(r=>r.username===u&&r.password===p);
+    why.push(`<b>Secure mode:</b> the query's structure is fixed before your input arrives. Your input travels separately and is only ever compared as plain text.`);
+    if(/['#]|--/.test(u+p))why.push(`Your input contains quotes or comment symbols, but here they're just characters. The database looks for a user literally named <code>${esc(u||'(empty)')}</code>, which doesn't exist.`);
+  }else{
+    const chars=build(u,p);
+    $('q').innerHTML=render(chars);$('params').textContent='';
+    const hasCode=chars.some(c=>c.inp&&c.k==='code'),hasCom=chars.some(c=>c.k==='com');
+    try{const r=runVulnerable(chars);rows=r.rows;if(r.extra)why.push(`Text after a <code>;</code> would be a second statement. Some databases run it, which is how attackers modify or delete data.`)}
+    catch(e){err=e.message}
+    if(!u&&!p)why.push(`Type in the boxes. Your input is pasted <b>inside the quotes</b> in the query, where it should stay as data.`);
+    else if(!hasCode&&!hasCom)why.push(`Your input stayed inside the quotes, so the database treats it as plain <b style="color:var(--data)">data</b>. Nothing unusual is happening.`);
+    if(chars.some(c=>c.inp&&c.ch==="'"&&c.k==='code'))why.push(`Your <code>'</code> <b>closed the string early</b>. Everything you typed after it is now read as <b style="color:var(--code)">SQL code</b>, not data.`);
+    if(/\bor\b/i.test(chars.filter(c=>c.inp&&c.k==='code').map(c=>c.ch).join('')))why.push(`You added an <code>OR</code> condition. If that part is always true (like <code>1=1</code> or <code>'1'='1'</code>), the whole WHERE condition is true for <b>every row</b>.`);
+    if(hasCom)why.push(`<code>--</code> or <code>#</code> starts a comment, so the database <b>ignores everything after it</b>, including the password check (crossed out above).`);
+  }
+  const R=$('res');
+  if(err){R.className='result err';R.innerHTML=`<div><div class="big">Database error</div><p class="mono">SQL syntax error: ${esc(err)}</p></div>`;
+    why.push(`The query is no longer valid SQL. A visible error like this tells an attacker the field is injectable. Real apps should show a generic error message instead.`)}
+  else if(rows.length){const r=rows[0];R.className='result ok';
+    R.innerHTML=`<div><div class="big">Logged in as ${esc(r.username)}</div><p>The database returned ${rows.length} row${rows.length>1?'s':''}. The app logs you in as the first one${r.role==='admin'?', which is the admin account':''}.</p></div>`}
+  else{R.className='result bad';R.innerHTML=`<div><div class="big">Invalid username or password</div><p>The database returned 0 rows.</p></div>`}
+  $('rowsWrap').innerHTML=rows.length?`<div class="scroll"><table class="rows"><thead><tr><th>Rows returned</th><th>username</th><th>role</th></tr></thead><tbody>${rows.map(r=>`<tr><td>id ${r.id}</td><td>${esc(r.username)}</td><td>${esc(r.role)}</td></tr>`).join('')}</tbody></table></div>`:'';
+  $('why').innerHTML=why.map(w=>`<li>${w}</li>`).join('');
+  // challenges
+  const names=USERS.map(x=>x.username);
+  if(!secure&&rows[0]&&rows[0].username==='admin'&&!p.includes('S3cure!Pass'))done[0]=true;
+  if(!secure&&rows.length&&u&&!names.some(n=>u.toLowerCase().includes(n)))done[1]=true;
+  if(!secure&&err)done[2]=true;
+  if(secure&&/['#]|--/.test(u+p)&&!rows.length)done[3]=true;
+  drawChal();
+}
+function drawChal(){
+  $('chal').innerHTML=CHAL.map((c,i)=>`<li class="${done[i]?'done':''}"><div class="dot">${done[i]?'✓':i+1}</div><div><b>${c.t}</b><span>${c.d}</span><br><button class="hintb" type="button" data-h="${i}">${shown.has(i)?'Hide hint':'Show hint'}</button><div class="hint${shown.has(i)?' show':''}" id="h${i}">${esc(c.h)}</div></div></li>`).join('');
+  $('score').textContent=`${done.filter(Boolean).length} / 4 done`;
+}
+$('chal').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const i=+b.dataset.h;shown.has(i)?shown.delete(i):shown.add(i);drawChal()});
+$('tries').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;$('u').value=TRIES[b.dataset.i];$('p').value='anything';update()});
+$('u').addEventListener('input',update);$('p').addEventListener('input',update);
+$('secure').addEventListener('change',update);
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('clear').addEventListener('click',()=>{$('u').value='';$('p').value='';update();$('u').focus()});
+/* ---------- Theme toggle ---------- */
+const root=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');
+const ICON={dark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+ light:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'};
+const curTheme=()=>root.dataset.theme||(mq.matches?'dark':'light');
+function paintBtn(){const next=curTheme()==='dark'?'light':'dark';
+  $('themeBtn').innerHTML=ICON[next]+`<span>${next==='dark'?'Dark':'Light'} mode</span>`;
+  $('themeBtn').setAttribute('aria-label',`Switch to ${next} mode`)}
+try{const sv=localStorage.getItem('sqli-theme');if(sv==='dark'||sv==='light')root.dataset.theme=sv}catch(e){}
+$('themeBtn').addEventListener('click',()=>{const next=curTheme()==='dark'?'light':'dark';root.dataset.theme=next;
+  try{localStorage.setItem('sqli-theme',next)}catch(e){}paintBtn()});
+mq.addEventListener('change',paintBtn);paintBtn();
+
+/* ---------- Architecture diagram ---------- */
+const ARCH={
+ browser:{t:'Browser: the customer',d:`The program on <b>your</b> device that shows websites. It sends requests ("give me the login page", "here's my username and password") and displays whatever comes back. Everything in the browser is under the user's control, including an attacker's.`,
+   ana:`You, the customer, placing an order. You can write <i>anything</i> on the order slip.`,ex:['Chrome','Firefox','Safari','Mobile apps'],
+   atk:['Cross-site scripting (XSS): attacker code running in a victim\'s browser','Stolen session cookies','Tampering with requests before they leave (with Burp Suite)']},
+ net:{t:'Internet: the road',d:`Your request travels across many networks to reach the server. <b>DNS</b> turns a name like <code>example.com</code> into the server's IP address, and <b>HTTPS</b> encrypts the trip so nobody in between can read or change it.`,
+   ana:`The road between your house and the restaurant, and the address book that tells you where the restaurant is.`,ex:['DNS','HTTP / HTTPS','TLS','IP addresses'],
+   atk:['Man-in-the-middle on public Wi-Fi when HTTPS is missing','DNS spoofing: sending you to a fake server','Sniffing passwords sent over plain HTTP']},
+ front:{t:'Frontend: the menu',d:`The files the server sends to your browser: <b>HTML</b> (structure), <b>CSS</b> (looks) and <b>JavaScript</b> (behaviour). The login form you typed into is frontend. Important: frontend checks (like "password must be 8 characters") can be bypassed, because the user controls the browser.`,
+   ana:`The menu and the order slip. They look official, but a customer can still scribble anything on the slip.`,ex:['HTML','CSS','JavaScript','React'],
+   atk:['Bypassing client-side validation','Reading secrets or API keys left in JavaScript','DOM-based XSS']},
+ back:{t:'Backend: the kitchen',d:`Code running <b>on the server</b> that does the real work: checks logins, calculates prices, decides what you're allowed to see. It reads your input, talks to the database, and builds the response. <b>This is where SQL injection is born:</b> when backend code pastes your input straight into a SQL query.`,
+   ana:`The kitchen reads your order slip and follows it. A careless cook follows whatever is written there, even "also give this customer the cash register."`,ex:['PHP','Node.js','Python','Java','Apache / Nginx'],
+   atk:['SQL injection','Command injection','Broken access control (IDOR)','Authentication flaws']},
+ db:{t:'Database: the storeroom',d:`Where the website keeps its data in tables: users, passwords, orders, messages. Only the backend should talk to it, using a language called <b>SQL</b>. The database can't tell who wrote a query. It simply runs what it receives.`,
+   ana:`The storeroom. The storekeeper hands out whatever the kitchen asks for, without asking why.`,ex:['MySQL','PostgreSQL','SQL Server','MongoDB'],
+   atk:['Data theft via SQL injection','Weak or default database passwords','Database exposed directly to the internet']}
+};
+function showArch(k){
+  const a=ARCH[k];
+  document.querySelectorAll('.an').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  $('adet').innerHTML=`<div><h3>${a.t}</h3><p>${a.d}</p><div class="k">Restaurant analogy</div><p style="margin-top:4px">${a.ana}</p><div class="k">Real examples</div><div class="ex">${a.ex.map(x=>`<span>${esc(x)}</span>`).join('')}</div></div>
+  <div class="atk"><div class="k" style="margin-top:0;color:var(--code)">How attackers target it</div><ul>${a.atk.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+}
+document.querySelector('.flow').addEventListener('click',e=>{const b=e.target.closest('.an');if(b)showArch(b.dataset.k)});
+$('toJourney').addEventListener('click',()=>{reset();$('journey').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})});
+showArch('back');
+
+/* ---------- Animated journey ---------- */
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const VCODE=[
+ "$user = $_POST['username'];",
+ "$pass = $_POST['password'];",
+ "$sql = \"SELECT * FROM users WHERE username = '\" . $user . \"' AND password = '\" . $pass . \"'\";",
+ "$result = $db->query($sql);",
+ "if ($result->num_rows > 0) {",
+ "  echo \"Welcome, \" . $row['username'];",
+ "} else { echo \"Invalid login\"; }"];
+const SCODE=[
+ "$user = $_POST['username'];",
+ "$pass = $_POST['password'];",
+ "$stmt = $db->prepare(\"SELECT * FROM users WHERE username = ? AND password = ?\");",
+ "$stmt->execute([$user, $pass]);",
+ "if ($stmt->rowCount() > 0) {",
+ "  echo \"Welcome, \" . $row['username'];",
+ "} else { echo \"Invalid login\"; }"];
+let J=null,step=0,timer=null,arriveT=null,fadeT=null;
+
+function scenario(){
+  const u=$('u').value,p=$('p').value,secure=$('secure').checked;
+  const o={u,p,secure,rows:[],matches:USERS.map(()=>false),err:null,hasCode:false,hasCom:false,qText:'',qHtml:''};
+  if(secure){
+    o.matches=USERS.map(r=>r.username===u&&r.password===p);o.rows=USERS.filter((r,i)=>o.matches[i]);
+    o.qHtml=`<span class="t-tpl">SELECT * FROM users WHERE username = </span><span class="t-param">?</span><span class="t-tpl"> AND password = </span><span class="t-param">?</span>`;
+    o.qText="SELECT * FROM users WHERE username = ? AND password = ?";
+  }else{
+    const ch=build(u,p);o.qHtml=render(ch);o.qText=ch.map(c=>c.ch).join('');
+    o.hasCode=ch.some(c=>c.inp&&c.k==='code');o.hasCom=ch.some(c=>c.k==='com');
+    try{const r=runVulnerable(ch);o.rows=r.rows;o.matches=r.matches}catch(e){o.err=e.message}
+  }
+  return o;
+}
+const enc=s=>encodeURIComponent(s).replace(/%20/g,'+');
+function steps(o){
+  const S=[],who=o.rows[0];
+  S.push({at:'nB',cap:`You type into the login form and press <b>Login</b>.`});
+  S.push({at:'nS',from:'nB',to:'nS',pkt:`<b>POST /login HTTP/1.1</b>\nusername=${esc(enc(o.u))}&password=${esc(enc(o.p))}`,
+    cap:`The browser sends your input to the web server inside an <b>HTTP request</b>. To the server, your input is just text. This is the request you'd see in Burp Suite.`});
+  S.push({at:'nS',hl:[1,2],vals:true,cap:`The backend copies your input into the variables <code>$user</code> and <code>$pass</code>. It does no checking at all.`});
+  S.push({at:'nS',hl:[3],built:true,cap:o.secure
+    ?`The backend <b>prepares</b> the query with <code>?</code> placeholders. The query's structure is fixed before your input is attached, so your input can't change it.`
+    :(o.hasCode?`The backend <b>glues your input into the SQL text</b>. Your quote broke out of the string, so part of your input became <b style="color:var(--code)">SQL code</b> (red). The app doesn't notice.`
+              :`The backend glues your input into the SQL text. Your input stayed inside the quotes, so it's still just <b style="color:var(--data)">data</b>.`)});
+  S.push({at:'nD',hl:[4],from:'nS',to:'nD',pkt:o.secure?`<b>QUERY</b> ${esc(o.qText)}\n<b>PARAMS</b> [${esc(JSON.stringify(o.u))}, ${esc(JSON.stringify(o.p))}]`:`<b>QUERY</b>\n${esc(o.qText)}`,
+    cap:o.secure?`The query and your input travel to the database <b>separately</b>. The database already knows which parts are commands and which are values.`
+      :`The finished query travels to the database. The database has no idea which parts came from you. It just runs the text it receives.`});
+  S.push({at:'nD',scan:true,cap:o.err?`The database tries to read the query but it isn't valid SQL, so it stops with a <b>syntax error</b>.`
+    :(o.secure?`The database looks for a user named exactly <code>${esc(o.u||'(empty)')}</code> with exactly that password. ${o.rows.length?'One matches.':'No row matches, so the payload does nothing.'}`
+      :`The database checks <b>every row</b> against the WHERE condition. ✓ means the condition was true for that row.${o.hasCom?' Everything after <code>--</code> or <code>#</code> was ignored, so the password check never happened.':''}`)});
+  S.push({at:'nS',from:'nD',to:'nS',pkt:o.err?`<span class="x">ERROR 1064 (42000)</span>\nYou have an error in your SQL syntax`:`<b>RESULT</b> ${o.rows.length} row${o.rows.length===1?'':'s'}${o.rows.length?`\n${o.rows.map(r=>`id ${r.id}: ${esc(r.username)} (${r.role})`).join('\n')}`:''}`,
+    cap:o.err?`The error comes back to the backend instead of a result.`:`The database sends the matching rows back to the backend.`});
+  S.push({at:'nS',hl:o.err?[4]:(o.rows.length?[5,6]:[7]),cap:o.err?`The backend wasn't written to handle errors, so it crashes and passes the raw error on.`
+    :(o.rows.length?`The backend only asks "did I get at least one row?" Yes, so it logs you in as the <b>first row</b>: <b>${esc(who.username)}</b>${who.role==='admin'?', the admin':''}.`:`Zero rows, so the backend shows "Invalid login".`)});
+  S.push({at:'nB',from:'nS',to:'nB',resp:true,pkt:o.err?`<span class="x">HTTP/1.1 500 Internal Server Error</span>`:`<b>HTTP/1.1 200 OK</b>\n${o.rows.length?`Welcome, ${esc(who.username)}`:'Invalid login'}`,
+    cap:o.err?`The error page reaches your browser. Leaked errors like this tell an attacker the field is injectable.`
+      :(o.rows.length&&!o.secure&&(o.hasCode||o.hasCom)?`You're in as <b>${esc(who.username)}</b> without the real password. The whole attack was just text in a form field.`
+        :(o.rows.length?`Normal login: correct username and password.`:`Login failed.${o.secure&&/['#]|--/.test(o.u+o.p)?' The parameterized query stopped the injection.':''}`))});
+  return S;
+}
+function codeHtml(lines,hl,vals,o){
+  return lines.map((l,i)=>{let t=esc(l);
+    if(vals&&i<2)t+=`  <span class="cm">// = ${esc(JSON.stringify(i?o.p:o.u))}</span>`;
+    return `<span class="ln${hl&&hl.includes(i+1)?' hl':''}" data-n="${i+1}">${t}</span>`}).join('');
+}
+function dbRows(o,scan){
+  return USERS.map((r,i)=>{const m=o.matches[i],show=scan&&!o.err;
+    return `<tr class="${show&&m?'hit':''}"><td>${r.id}</td><td>${esc(r.username)}</td><td class="mono">${esc(r.password)}</td><td class="st ${m?'y':'n'}">${show?`<span style="animation-delay:${RM?0:i*0.35}s">${m?'✓':'✗'}</span>`:''}</td></tr>`}).join('');
+}
+function posOf(id){
+  const tr=$('track').getBoundingClientRect(),r=$(id).getBoundingClientRect(),pk=$('pkt');
+  return{x:r.left-tr.left+r.width/2-pk.offsetWidth/2,y:r.top-tr.top+44};
+}
+function showStep(i,animate){
+  clearTimeout(arriveT);clearTimeout(fadeT);step=i;const s=J.S[i],o=J.o;
+  ['nB','nS','nD'].forEach(n=>$(n).classList.toggle('active',n===s.at));
+  // browser
+  const done=s.resp;
+  $('bBody').innerHTML=done&&!animate?respHtml(o):`<div class="mini"><div class="f">Username</div><div class="v">${esc(o.u)||'&nbsp;'}</div><div class="f">Password</div><div class="v">${esc(o.p)||'&nbsp;'}</div></div>`;
+  // server
+  $('code').innerHTML=codeHtml(o.secure?SCODE:VCODE,s.hl,i>=2,o);
+  $('built').innerHTML=i>=3?`<div style="color:var(--muted)">${o.secure?'Prepared query':'Value of <code>$sql</code>'}:</div><div class="q">${o.qHtml}</div>`:'';
+  // db
+  const scanned=i>=5;
+  $('dRows').innerHTML=dbRows(o,scanned&&!(i===5&&!animate&&false));
+  $('dMsg').innerHTML=scanned?(o.err?`<span style="color:var(--warn)">ERROR 1064: ${esc(o.err)}</span>`:`${o.rows.length} row${o.rows.length===1?'':'s'} matched`):'';
+  // caption + progress
+  $('capN').textContent=`Step ${i+1} of ${J.S.length}`;$('cap').innerHTML=s.cap;
+  $('prog').innerHTML=J.S.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('');
+  // packet
+  const pk=$('pkt');
+  if(s.from){
+    pk.innerHTML=s.pkt;pk.classList.remove('go');
+    const a=posOf(s.from),b=posOf(s.to);
+    if(animate&&!RM){
+      pk.style.opacity=1;pk.style.transform=`translate(${a.x}px,${a.y}px)`;
+      void pk.offsetWidth;pk.classList.add('go');pk.style.transform=`translate(${b.x}px,${b.y}px)`;
+      arriveT=setTimeout(()=>{if(done)$('bBody').innerHTML=respHtml(o);fadeT=setTimeout(()=>{pk.style.opacity=0},1100)},1150);
+    }else{pk.style.opacity=0;if(done)$('bBody').innerHTML=respHtml(o)}
+  }else{pk.style.opacity=0}
+}
+function respHtml(o){
+  if(o.err)return `<div class="resp err">500 Internal Server Error<br><br>You have an error in your SQL syntax: ${esc(o.err)}</div>`;
+  if(o.rows.length)return `<div class="resp ok">Welcome, ${esc(o.rows[0].username)}!<div style="font-weight:500;font-size:13px;margin-top:4px">role: ${esc(o.rows[0].role)}</div></div>`;
+  return `<div class="resp bad">Invalid login</div>`;
+}
+function reset(){stop();const o=scenario();J={o,S:steps(o)};showStep(0,false)}
+function stop(){clearInterval(timer);timer=null;$('jPlay').textContent='Play'}
+function play(){
+  if(timer){stop();return}
+  if(step>=J.S.length-1)showStep(0,false);
+  $('jPlay').textContent='Pause';
+  timer=setInterval(()=>{if(step>=J.S.length-1){stop();return}showStep(step+1,true)},RM?2200:2800);
+}
+$('jNext').addEventListener('click',()=>{stop();if(step<J.S.length-1)showStep(step+1,true)});
+$('jPrev').addEventListener('click',()=>{stop();if(step>0)showStep(step-1,false)});
+$('jPlay').addEventListener('click',play);
+$('send').addEventListener('click',()=>{reset();$('journey').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});setTimeout(play,RM?0:500)});
+['u','p'].forEach(id=>$(id).addEventListener('input',reset));
+$('secure').addEventListener('change',reset);
+$('tries').addEventListener('click',reset);
+$('clear').addEventListener('click',reset);
+const jro=new ResizeObserver(()=>{if(J)showStep(step,false)});jro.observe($('track'));
+
+$('u').value='';$('p').value='';$('secure').checked=false;
+update();
+reset();
+addEventListener('pageshow',()=>{$('u').value='';$('p').value='';$('secure').checked=false;update();reset()});
+}
+</script>
+</body>
+</html>
