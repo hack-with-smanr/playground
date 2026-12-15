@@ -1,17 +1,17 @@
-# hack-with-smanr · Free Hacking Labs
+# hack-with-smanr · Hacking Playgrounds
 
-**Understand hacking by breaking things.** Free, interactive security labs for complete beginners — each one shows an attack happen live in your browser, then shows how developers stop it.
+**Understand hacking by breaking things.** Free, interactive hacking playgrounds for complete beginners — each one shows an attack happen live in your browser, then shows how developers stop it.
 
-### 👉 [Open the labs](https://hack-with-smanr.github.io/labs/)
+### 👉 [Open the labs](https://hack-with-smanr.github.io/playground/)
 
 No signup, no setup, nothing to install. Every lab runs safely inside your own browser — nothing you type is sent anywhere.
 
-## The labs
+## The playgrounds
 
 | Lab | Attacks | Status |
 |---|---|---|
-| [SQL Injection](https://hack-with-smanr.github.io/labs/sqli/) | the database | ✅ Live |
-| [Cross-Site Scripting (XSS)](https://hack-with-smanr.github.io/labs/xss/) | the victim's browser | ✅ Live |
+| [SQL Injection](https://hack-with-smanr.github.io/playground/sql/) | the database | ✅ Live |
+| [Cross-Site Scripting (XSS)](https://hack-with-smanr.github.io/playground/xss/) | the victim's browser | ✅ Live |
 | Broken Access Control (IDOR) | object references | 🔜 Soon |
 | Authentication Flaws | sessions & tokens | 🔜 Soon |
 
@@ -32,10 +32,10 @@ Each lab is a single `index.html` file. Download it and open it in any browser.
 ## Repo layout
 
 ```
-labs/
+playground/
 ├── index.html    # this landing page
-├── sqli/         # SQL Injection lab
-└── xss/          # Cross-Site Scripting lab
+├── sql/          # SQL Injection playground
+└── xss/          # Cross-Site Scripting playground
 ```
 
 ## Author
