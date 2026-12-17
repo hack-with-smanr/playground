@@ -72,7 +72,7 @@ button.submit:hover{filter:brightness(1.07)}
     </div>
   </div>
 
-  <form class="card" id="form" action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+  <form class="card" id="form" action="https://formspree.io/f/xvkrqnzw" method="POST">
     <div id="fields">
       <label>Full name <span class="req">*</span></label>
       <input name="name" required placeholder="Your name">
@@ -143,11 +143,11 @@ document.getElementById('tgl').onclick=()=>{const n=root.getAttribute('data-them
 // AJAX submit so people stay on a nice success state
 const f=document.getElementById('form');
 f.addEventListener('submit',async e=>{
-  if(f.action.includes('YOUR_FORM_ID'))return; // not configured yet → normal behaviour
   e.preventDefault();
   const btn=f.querySelector('button');btn.textContent='Sending…';btn.disabled=true;
+  const data=Object.fromEntries(new FormData(f).entries());
   try{
-    const r=await fetch(f.action,{method:'POST',body:new FormData(f),headers:{'Accept':'application/json'}});
+    const r=await fetch(f.action,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)});
     if(r.ok){f.style.display='none';document.getElementById('ok').style.display='block';window.scrollTo({top:0,behavior:'smooth'});}
     else{btn.textContent='Reserve my seat →';btn.disabled=false;alert('Something went wrong — please try again or WhatsApp 0321-1263943.');}
   }catch(_){btn.textContent='Reserve my seat →';btn.disabled=false;alert('Network error — please try again or WhatsApp 0321-1263943.');}
