@@ -40,7 +40,7 @@ No signup, no setup, nothing to install. Every playground runs **safely inside y
 
 ---
 
-### 2. Cross-Site Scripting (XSS) &nbsp;·&nbsp; [▶ Soon](https://hack-with-smanr.github.io/playground/xss/)
+### 2. Cross-Site Scripting (XSS) &nbsp;·&nbsp; [▶ Soon](https://hack-with-smanr.github.io/playground/)
 *Attacks the **victim's browser**.*
 
 ![XSS playground](screenshot-xss.png)
